@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture des Calculateurs — Cours</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#263449; --ink:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --accent2:#a78bfa; --good:#34d399; --warn:#fbbf24; --line:#334155;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6;
+    background:linear-gradient(180deg,#0b1220,#0f172a); color:var(--ink);
+  }
+  header{
+    padding:3rem 1.5rem 2rem; text-align:center;
+    background:radial-gradient(1200px 400px at 50% -100px, rgba(56,189,248,.25), transparent);
+    border-bottom:1px solid var(--line);
+  }
+  header h1{margin:.2rem 0; font-size:2rem; letter-spacing:.5px}
+  header p{color:var(--muted); max-width:820px; margin:.5rem auto 0}
+  .badge{display:inline-block; background:var(--panel2); color:var(--accent);
+    border:1px solid var(--line); padding:.25rem .75rem; border-radius:999px; font-size:.8rem; margin-bottom:.5rem}
+  nav{toc{display:block}}
+  .layout{display:flex; max-width:1200px; margin:0 auto; gap:1.5rem; padding:1.5rem}
+  aside{
+    flex:0 0 240px; position:sticky; top:1rem; align-self:flex-start;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1rem;
+  }
+  aside h2{font-size:.95rem; margin:.2rem 0 .6rem; color:var(--accent)}
+  aside a{display:block; color:var(--muted); text-decoration:none; padding:.3rem .4rem; border-radius:6px; font-size:.9rem}
+  aside a:hover{background:var(--panel2); color:var(--ink)}
+  main{flex:1; min-width:0}
+  section{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:1.5rem; margin-bottom:1.5rem;
+  }
+  section h2{margin-top:0; color:var(--accent); border-bottom:1px solid var(--line); padding-bottom:.4rem}
+  section h3{color:var(--accent2); margin-bottom:.3rem}
+  .grid{display:grid; gap:1rem}
+  .cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .cols-3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:1rem}
+  .card h4{margin:.1rem 0 .4rem; color:var(--accent)}
+  .card p{margin:.2rem 0; color:var(--ink)}
+  .muted{color:var(--muted)}
+  table{width:100%; border-collapse:collapse; margin:.8rem 0; font-size:.95rem}
+  th,td{border:1px solid var(--line); padding:.55rem .7rem; text-align:left}
+  th{background:var(--panel2); color:var(--accent)}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  code, .formula{font-family:"Consolas","Courier New",monospace}
+  .formula{
+    display:block; background:#0b1220; border:1px solid var(--line); border-radius:8px;
+    padding:.8rem 1rem; margin:.8rem 0; text-align:center; color:var(--good); font-size:1.05rem;
+  }
+  ul,ol{margin:.4rem 0 .8rem 1.2rem}
+  li{margin:.25rem 0}
+  .tag{display:inline-block; font-size:.75rem; padding:.1rem .5rem; border-radius:999px; margin-left:.4rem; vertical-align:middle}
+  .tag.cisc{background:rgba(251,191,36,.15); color:var(--warn); border:1px solid var(--warn)}
+  .tag.risc{background:rgba(52,211,153,.15); color:var(--good); border:1px solid var(--good)}
+  .flag{display:inline-block; min-width:2.2rem; text-align:center; background:#0b1220; border:1px solid var(--line);
+    border-radius:6px; padding:.1rem .4rem; font-family:monospace; color:var(--accent2); margin:.1rem}
+  .steps{counter-reset:step; list-style:none; padding:0; margin:0}
+  .steps li{counter-increment:step; position:relative; padding:.6rem .6rem .6rem 3rem; margin:.5rem 0;
+    background:var(--panel2); border:1px solid var(--line); border-radius:8px}
+  .steps li::before{content:counter(step); position:absolute; left:.7rem; top:.55rem; width:1.6rem; height:1.6rem;
+    background:var(--accent); color:#0b1220; font-weight:700; border-radius:50%; display:flex;
+    align-items:center; justify-content:center; font-size:.9rem}
+  .note{background:rgba(56,189,248,.08); border-left:4px solid var(--accent); padding:.7rem 1rem; border-radius:6px; margin:.8rem 0}
+  footer{text-align:center; color:var(--muted); padding:2rem 1rem; font-size:.85rem}
+  @media (max-width:860px){ .layout{flex-direction:column} aside{position:static; flex:none} }
+
+  /* Flashcards */
+  .fc-toolbar{display:flex;justify-content:space-between;align-items:center;margin:.4rem 0}
+  .fc-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:190px;
+    display:flex;align-items:center;justify-content:center;text-align:center;padding:1.5rem;cursor:pointer;
+    margin:.8rem 0;transition:border-color .15s, transform .15s;user-select:none}
+  .fc-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .fc-face{font-size:1.05rem;max-width:720px}
+  .fc-front{color:var(--ink)}
+  .fc-back{color:var(--good)}
+  .fc-hint{font-size:.8rem;color:var(--muted);margin-top:.6rem}
+  .fc-controls{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem}
+  .fc-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+    padding:.5rem 1rem;cursor:pointer;font-size:.95rem;transition:all .15s}
+  .fc-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .fc-primary{background:var(--accent);color:#0b1220;border-color:var(--accent);font-weight:600}
+  .fc-primary:hover{color:#0b1220;filter:brightness(1.1)}
+  sup{color:var(--accent2)}
+
+  /* Figures & audio */
+  .figure{margin:1.2rem 0}
+  .figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block;background:#fff}
+  .figure figcaption{color:var(--muted);font-size:.85rem;margin-top:.5rem;text-align:center}
+  .audio-block{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:1rem 0}
+  .audio-block h3{margin-top:0}
+  .audio-block audio{width:100%;margin-top:.5rem}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="badge">Cours · Architecture des systèmes à microprocesseur</span>
+  <h1>Architecture des Calculateurs Modernes</h1>
+  <p>Des fondations (bus, Von Neumann, Harvard) au cœur du microprocesseur (UAL, registres, cycle d'instruction),
+  en passant par la hiérarchie mémoire, les paradigmes CISC/RISC et les stratégies d'échange E/S.</p>
+</header>
+
+<div class="layout">
+  <aside>
+    <h2>Sommaire</h2>
+    <a href="#intro">Introduction</a>
+    <a href="#fondations">Fondations : bus &amp; architectures</a>
+    <a href="#memoires">Hiérarchie des mémoires</a>
+    <a href="#microprocesseur">Cœur du microprocesseur</a>
+    <a href="#cisc-risc">CISC vs RISC &amp; performance</a>
+    <a href="#eos">Échanges E/S : polling, IRQ, DMA</a>
+    <a href="#etudes">Études de cas : 68HC11 &amp; PIC16F887</a>
+    <a href="#resume">Résumé</a>
+    <a href="#flashcards">Flashcards</a>
+  </aside>
+
+  <main>
+
+    <section id="intro">
+      <h2>Introduction</h2>
+      <p>Avez-vous déjà réfléchi à la manière dont un simple morceau de silicium parvient à exécuter des milliards
+      d'opérations logiques par seconde avec une précision absolue ? Qu'il s'agisse d'afficher une image sur votre
+      écran ou de réguler le freinage d'une automobile, tout repose sur une orchestration minutieuse entre le
+      processeur, les mémoires et les bus de communication.</p>
+      <p>Dans cette leçon, nous allons explorer les principes fondamentaux qui régissent les calculateurs modernes.</p>
+      <div class="note">
+        <strong>Objectifs de la leçon :</strong>
+        <ul>
+          <li>Comparer les architectures fondamentales de <strong>Von Neumann</strong> et de <strong>Harvard</strong>.</li>
+          <li>Expliquer le rôle et le fonctionnement des composants internes du microprocesseur et de la hiérarchie mémoire.</li>
+          <li>Distinguer les philosophies de jeu d'instructions <strong>CISC</strong> et <strong>RISC</strong> ainsi que leurs critères de performance.</li>
+          <li>Analyser les stratégies d'échange de données entre le processeur et les périphériques (scrutation, interruption et accès direct à la mémoire).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="fondations">
+      <h2>Les Fondations du Système : Von Neumann, Harvard et les Bus</h2>
+      <p>Pour comprendre le fonctionnement d'un calculateur, il faut d'abord observer son schéma d'organisation globale.
+      Au centre de tout système à microprocesseur se trouvent trois grands sous-ensembles : l'<strong>Unité Centrale</strong>
+      (le microprocesseur), la <strong>Mémoire Principale</strong> et les <strong>Interfaces d'Entrées/Sorties</strong>.
+      Ces éléments communiquent via des voies de circulation de l'information appelées des <strong>bus</strong>.</p>
+
+      <h3>Les trois bus</h3>
+      <div class="grid cols-3">
+        <div class="card">
+          <h4>Bus de Données</h4>
+          <p><span class="tag" style="background:rgba(56,189,248,.15);color:var(--accent);border:1px solid var(--accent)">Bidirectionnel</span></p>
+          <p>Transporte les données et le code des instructions entre le processeur et son environnement immédiat.</p>
+        </div>
+        <div class="card">
+          <h4>Bus d'Adresses</h4>
+          <p><span class="tag" style="background:rgba(167,139,250,.15);color:var(--accent2);border:1px solid var(--accent2)">Unidirectionnel</span></p>
+          <p>Désigne précisément la case mémoire ou le périphérique concerné. Avec une largeur de <code>n</code> bits, l'espace adressable est de <code>2<sup>n</sup></code> emplacements.</p>
+        </div>
+        <div class="card">
+          <h4>Bus de Commande</h4>
+          <p><span class="tag" style="background:rgba(52,211,153,.15);color:var(--good);border:1px solid var(--good)">Signaux</span></p>
+          <p>Véhicule les ordres de contrôle et assure la synchronisation des flux (lecture, écriture, horloge).</p>
+        </div>
+      </div>
+
+      <h3>Deux familles d'architectures</h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>Architecture de Von Neumann</h4>
+          <p>Le programme (instructions) et les données <strong>partagent le même espace mémoire</strong> et empruntent les mêmes bus.</p>
+          <p class="muted">Architecture classique des ordinateurs généraux.</p>
+        </div>
+        <div class="card">
+          <h4>Architecture de Harvard</h4>
+          <p>Instructions et données sont <strong>séparées physiquement</strong> dans deux mémoires distinctes, chacune avec ses propres bus.</p>
+          <p class="muted">Accès simultané instruction + donnée → débit accru. Fréquent dans les DSP et microcontrôleurs (PIC, AVR).</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <img src="assets/von-neumann-vs-harvard.png" alt="Comparatif Von Neumann vs Harvard : organisation des bus, mémoires et circulation des données et instructions" loading="lazy">
+        <figcaption>Comparatif Von Neumann vs Harvard — organisation des bus, du stockage de la mémoire et de la circulation des données et instructions.</figcaption>
+      </figure>
+      <div class="note">
+        <strong>Décodeur d'adresses &amp; memory map :</strong> pour éviter les conflits d'accès lorsque plusieurs boîtiers
+        mémoire ou périphériques partagent les bus, un décodeur sélectionne <em>un seul</em> composant à la fois selon
+        l'adresse présente sur le bus — c'est la <strong>cartographie mémoire</strong> (memory map).
+      </div>
+    </section>
+
+    <section id="memoires">
+      <h2>La Hiérarchie et les Caractéristiques des Mémoires</h2>
+      <p>La mémoire conserve les instructions et les données. Several grandeurs la caractérisent :</p>
+      <table>
+        <tr><th>Caractéristique</th><th>Définition</th></tr>
+        <tr><td><strong>Capacité</strong></td><td>Quantité totale d'informations mémorisables.</td></tr>
+        <tr><td><strong>Format des données (m)</strong></td><td>Nombre de bits sauvegardés dans chaque case mémoire.</td></tr>
+        <tr><td><strong>Temps d'accès</strong></td><td>Délai entre la demande de lecture et la disponibilité de la donnée sur le bus.</td></tr>
+        <tr><td><strong>Temps de cycle</strong></td><td>Intervalle minimal séparant deux opérations successives.</td></tr>
+        <tr><td><strong>Débit</strong></td><td>Nombre maximal d'informations lues ou écrites par unité de temps.</td></tr>
+      </table>
+
+      <h3>Deux catégories de technologies</h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>Mémoires Vives — RAM</h4>
+          <p><em>Volatiles</em> (perdent leur contenu à l'extinction), temps de cycle très court.</p>
+          <p class="muted">Stockage temporaire des variables et calculs en cours.</p>
+        </div>
+        <div class="card">
+          <h4>Mémoires Mortes — ROM</h4>
+          <p><em>Non volatiles</em>, conservent le programme de manière permanente.</p>
+          <p class="muted">ROM classique, PROM (1 fois), EPROM (UV), EEPROM et FLASH (effaçables électriquement).</p>
+        </div>
+      </div>
+
+      <h3>Hiérarchie mémoire</h3>
+      <p>Pour surmonter l'écart de vitesse entre le processeur et la mémoire principale, on met en place une hiérarchie :</p>
+      <ol>
+        <li><strong>Registres internes</strong> du processeur — ultra-rapides mais très limités.</li>
+        <li><strong>Mémoire cache</strong> (SRAM très rapide) — stocke les informations les plus fréquemment utilisées.</li>
+        <li><strong>Mémoire principale</strong> — plus grande, plus lente.</li>
+      </ol>
+      <p>Le processeur interroge le cache de manière transparente : si la donnée s'y trouve (<strong>hit</strong>), l'accès est
+      immédiat ; sinon (<strong>miss</strong>), il la récupère dans la mémoire principale.</p>
+    </section>
+
+    <section id="microprocesseur">
+      <h2>Au Cœur du Microprocesseur : Organes Internes et Cycle d'Instruction</h2>
+      <p>Le microprocesseur est l'<strong>Unité Centrale de Traitement</strong>. Il s'articule autour de deux piliers.</p>
+      <figure class="figure">
+        <img src="assets/carte-mentale-processeur.png" alt="Carte mentale : Processeur — Composants et Cycle d'Instruction" loading="lazy">
+        <figcaption>Carte mentale — Processeur : composants principaux et cycle d'exécution d'une instruction.</figcaption>
+      </figure>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>Unité de Commande</h4>
+          <p>Recherche, décode et orchestre l'exécution des instructions. Elle comprend :</p>
+          <ul>
+            <li><strong>PC (Program Counter)</strong> : adresse de la prochaine instruction à exécuter.</li>
+            <li><strong>IR + Décodeur</strong> : reçoit le code binaire de l'instruction et l'identifie (premier octet = code opération).</li>
+            <li><strong>Séquenceur</strong> : émet les signaux de synchronisation au rythme de l'horloge.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Unité de Traitement</h4>
+          <p>Cœur de calcul réunissant :</p>
+          <ul>
+            <li><strong>UAL / ALU</strong> : opérations arithmétiques et logiques.</li>
+            <li><strong>Accumulateur</strong> : stocke une opérande puis le résultat.</li>
+            <li><strong>Registres d'index</strong> et <strong>registres tampons</strong> données/adresses.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Registre d'État (Status Register / Flags)</h3>
+      <p>Chaque bit est un drapeau reflétant l'état du dernier calcul de l'UAL :</p>
+      <div>
+        <span class="flag">C</span> Carry / Retenue
+        <span class="flag">AC</span> Auxiliary Carry
+        <span class="flag">S</span> Sign / Signe
+        <span class="flag">V</span> Overflow / Débordement
+        <span class="flag">Z</span> Zero
+      </div>
+      <p style="margin-top:.6rem">Aussi : <strong>SP (Stack Pointer)</strong> — registre de 16 bits pointant le sommet de la pile
+      (zone RAM pour sous-programmes et sauvegardes).</p>
+
+      <h3>Cycle d'instruction (3 phases)</h3>
+      <ol class="steps">
+        <li><strong>Recherche (Fetch)</strong> — le processeur place la valeur du PC sur le bus d'adresses, lit la mémoire et charge le code de l'instruction dans le Registre d'Instruction.</li>
+        <li><strong>Décodage (Decode)</strong> — l'Unité de commande identifie l'opération et va chercher la donnée (opérande) en mémoire si nécessaire.</li>
+        <li><strong>Exécution (Execute)</strong> — l'UAL réalise l'opération, met à jour le Registre d'État et incrémente le PC.</li>
+      </ol>
+      <p class="muted">Le mode d'adressage (immédiat, direct, étendu, indexé, inhérent, relatif) définit la manière d'accéder aux données.</p>
+    </section>
+
+    <section id="cisc-risc">
+      <h2>Paradigmes d'Architecture : CISC contre RISC &amp; Mesures de Performance</h2>
+
+      <h3>Indicateurs de performance</h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>CPI</h4>
+          <p><em>Cycles Par Instruction</em> : nombre moyen de cycles d'horloge nécessaires pour exécuter une instruction.</p>
+        </div>
+        <div class="card">
+          <h4>MIPS</h4>
+          <p><em>Millions d'Instructions Par Seconde</em> : vitesse globale de traitement.</p>
+        </div>
+      </div>
+      <span class="formula">MIPS = F<sub>H</sub> / CPI &nbsp;&nbsp; (F<sub>H</sub> en MHz)</span>
+
+      <h3>Deux philosophies</h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>CISC <span class="tag cisc">Complex</span></h4>
+          <p><em>Concept :</em> un jeu d'instructions riche et complexe réalisant des tâches élaborées en une seule instruction.</p>
+          <ul>
+            <li>Instructions de taille variable, modes d'adressage multiples.</li>
+            <li>Plusieurs cycles d'horloge par instruction.</li>
+            <li>Décodeur complexe sous forme de microcode.</li>
+            <li>Accès direct à la mémoire possible pour presque toutes les instructions.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>RISC <span class="tag risc">Reduced</span></h4>
+          <p><em>Concept :</em> 80 % des traitements n'utilisent que 20 % du jeu d'instructions → on réduit à des instructions simples et rapides.</p>
+          <ul>
+            <li>Instructions de format fixe, généralement 1 cycle d'horloge.</li>
+            <li>Décodeur câblé simple.</li>
+            <li>Grand nombre de registres internes.</li>
+            <li>Architecture Load/Store : seules LOAD et STORE accèdent à la RAM.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="eos">
+      <h2>L'Art des Échanges : Communication et Entrées/Sorties</h2>
+      <p>Un processeur n'a de valeur que s'il échange avec le monde extérieur via des périphériques (clavier, écran, capteurs, actionneurs).
+      Chaque interface E/S contient trois registres essentiels :</p>
+      <div class="grid cols-3">
+        <div class="card"><h4>Registre de Commande</h4><p>Configure l'interface (sens du transfert, mode).</p></div>
+        <div class="card"><h4>Registres de Données</h4><p>Contiennent les octets échangés.</p></div>
+        <div class="card"><h4>Registre d'État</h4><p>Indique si la donnée est prête ou en cas d'erreur.</p></div>
+      </div>
+
+      <h3>Modes de transfert</h3>
+      <table>
+        <tr><th>Mode</th><th>Principe</th><th>Avis</th></tr>
+        <tr>
+          <td><strong>Scrutation (Polling)</strong></td>
+          <td>Le processeur interroge en boucle le registre d'état du périphérique.</td>
+          <td>Simple mais inefficace : monopolise le processeur pendant l'attente.</td>
+        </tr>
+        <tr>
+          <td><strong>Interruption</strong></td>
+          <td>Le périphérique envoie un signal asynchrone sur une ligne dédiée. Le processeur suspend son programme, sauvegarde son état, exécute le programme de service, puis reprend.</td>
+          <td>Événementiel. Interruptions masquables ou par niveaux de priorité.</td>
+        </tr>
+        <tr>
+          <td><strong>DMA</strong></td>
+          <td>Un contrôleur spécialisé prend le contrôle des bus et transfère directement entre périphérique et mémoire principale, puis prévient le processeur.</td>
+          <td>Idéal pour de grands blocs de données ; libère les bus et le CPU.</td>
+        </tr>
+      </table>
+    </section>
+
+    <section id="etudes">
+      <h2>Études de Cas : Motorola 68HC11 (CISC) et Microchip PIC16F887 (RISC)</h2>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>Motorola 68HC11 <span class="tag cisc">CISC · 8 bits</span></h4>
+          <ul>
+            <li>Architecture de type <strong>Von Neumann</strong>.</li>
+            <li>Bus d'adresses 16 bits → adresse <strong>64 Ko</strong>.</li>
+            <li>4 modes sélectionnés au reset via MODA/MODB : UC seul (autonome), Étendu (bus externe), Bootstrap (chargement série SCI), Special Test.</li>
+            <li>5 ports d'E/S (A à E) à fonctions mixtes (Timer, conversion A/N, liaison série).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Microchip PIC16F887 <span class="tag risc">RISC · 8 bits</span></h4>
+          <ul>
+            <li>Architecture <strong>Harvard</strong>.</li>
+            <li>Mémoire programme Flash <strong>8K mots × 14 bits</strong>, séparée des données.</li>
+            <li>Données : RAM <strong>368 octets</strong> + EEPROM <strong>256 octets</strong>.</li>
+            <li>Jeu d'instructions RISC réduit : 14 bits, format fixe, presque toutes en <strong>1 cycle</strong>.</li>
+            <li>Périphériques : 5 ports (A–E), CAN 10 bits 14 canaux, Timers (TMR0/1/2), modules CCP, USART, I²C/SSP.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="audio-block">
+        <h3>Ressource audio — L'archéologie des exercices machine HC11</h3>
+        <p class="muted">Écoutez l'explication des exercices machine du microcontrôleur 68HC11.</p>
+        <audio controls preload="metadata" src="assets/exercices-machine-hc11.m4a">
+          Votre navigateur ne supporte pas la lecture audio.
+        </audio>
+      </div>
+    </section>
+
+    <section id="resume">
+      <h2>Résumé</h2>
+      <p>L'architecture des systèmes à processeurs repose sur la combinaison optimale entre la structure des bus, la
+      hiérarchie mémoire et l'organisation interne du processeur. Que l'on vise une architecture CISC polyvalente ou RISC
+      hautement optimisée, ces fondements permettent de concevoir des systèmes performants et adaptés à chaque besoin.</p>
+      <ul>
+        <li><strong>Bus &amp; Architectures :</strong> les bus (données, adresses, commande) relient les composants. Von Neumann partage bus et mémoire ; Harvard sépare instructions et données.</li>
+        <li><strong>Mémoires &amp; Hiérarchie :</strong> l'écart CPU/RAM est comblé par la cache (SRAM) et une hiérarchie des registres à la mémoire de masse.</li>
+        <li><strong>Exécution :</strong> le processeur enchaîne Fetch, Decode et Execute au rythme de l'horloge.</li>
+        <li><strong>CISC vs RISC :</strong> CISC privilégie des instructions complexes à cycles multiples ; RISC des instructions simples en 1 cycle avec Load/Store.</li>
+        <li><strong>Échanges E/S :</strong> scrutation (bloquant), interruption (événementiel) ou DMA (libération des bus).</li>
+      </ul>
+    </section>
+
+
+    <section id="flashcards">
+      <h2>Flashcards — Révision interactive</h2>
+      <p class="muted">Clique sur la carte (ou sur « Retourner ») pour afficher la réponse. Utilise les boutons pour naviguer ou mélanger le jeu.</p>
+      <div class="fc-toolbar">
+        <span id="fc-counter" class="muted"></span>
+        <button id="fc-shuffle" class="fc-btn" type="button">Mélanger</button>
+      </div>
+      <div id="fc-card" class="fc-card" role="button" tabindex="0" aria-live="polite">
+        <div id="fc-question" class="fc-face fc-front"></div>
+        <div id="fc-answer" class="fc-face fc-back" style="display:none"></div>
+      </div>
+      <p id="fc-hint" class="fc-hint">Astuce : cliquez sur la carte pour la retourner.</p>
+      <div class="fc-controls">
+        <button id="fc-prev" class="fc-btn" type="button">← Précédent</button>
+        <button id="fc-flip" class="fc-btn fc-primary" type="button">Retourner</button>
+        <button id="fc-next" class="fc-btn" type="button">Suivant →</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  Cours · Architecture des Calculateurs Modernes — page générée à des fins pédagogiques.
+</footer>
+
+
+<script>
+const FC_DATA = [{"q": "Qu'est-ce que la capacité d'une mémoire ?", "a": "La quantité maximale de données qu'elle peut mémoriser."}, {"q": "Que représente le format des données ($m$) d'une mémoire ?", "a": "Le nombre de bits mémorisables dans chaque case mémoire."}, {"q": "Combien de cases mémoire distinctes peut-on adresser avec un bus d'adresses de $n$ bits ?", "a": "$2^n$ cases mémoire."}, {"q": "Comment est défini le temps d'accès d'une mémoire ?", "a": "La durée entre le lancement d'une commande de lecture et la disponibilité de la donnée sur le bus."}, {"q": "Qu'est-ce que le temps de cycle d'une mémoire ?", "a": "L'intervalle de temps minimum devant séparer deux opérations successives d'accès à la mémoire."}, {"q": "Qu'indique le débit d'une mémoire ?", "a": "Le nombre maximum d'informations lues ou écrites par seconde."}, {"q": "Quelles sont les deux caractéristiques fondamentales de la mémoire vive (RAM) ?", "a": "Elle est volatile et permet le stockage temporaire des données avec un temps de cycle court."}, {"q": "Quelle est la caractéristique principale d'une mémoire morte (ROM) ?", "a": "Elle est non volatile, à lecture seule, et conserve les données de manière permanente."}, {"q": "Citez trois types de mémoires mortes dérivées de la ROM.", "a": "PROM, EPROM et EEPROM (ou Flash EPROM)."}, {"q": "Quel est l'objectif principal de l'intégration d'une mémoire cache dans un système ?", "a": "Combler l'écart de performance entre la vitesse élevée du microprocesseur et celle plus lente de la mémoire principale."}, {"q": "Quel type de mémoire RAM est généralement utilisé pour réaliser une mémoire cache ?", "a": "La SRAM (Static RAM), en raison de sa grande vitesse d'accès."}, {"q": "Pourquoi la mémoire cache a-t-elle une capacité nettement inférieure à celle de la mémoire principale ?", "a": "En raison du coût de fabrication très élevé de la technologie SRAM."}, {"q": "Quelles informations sont stockées en priorité dans la mémoire cache ?", "a": "Les informations les plus récentes ou les plus fréquemment utilisées par le microprocesseur."}, {"q": "Comment le microprocesseur perçoit-il la mémoire cache lors des requêtes ?", "a": "De manière transparente : il lui envoie ses requêtes comme s'il s'agissait directement de la mémoire principale."}, {"q": "Dans la hiérarchie mémoire, quel organe possède le temps d'accès le plus rapide ?", "a": "Les registres internes du microprocesseur."}, {"q": "Quel est le rôle de la mémoire de masse dans la hiérarchie mémoire ?", "a": "Le stockage permanent de très grande capacité sur un périphérique secondaire."}, {"q": "Quel composant constitue l'organe principal de stockage des programmes et données en cours d'exécution ?", "a": "La mémoire principale (constituée de la RAM et de la ROM)."}, {"q": "Quel compromis régit la hiérarchie des mémoires dans une architecture de calculateur ?", "a": "Le compromis entre la vitesse élevée (très coûteuse et de faible capacité) et la grande capacité (économique mais plus lente)."}, {"q": "Le bus d'adresses est-il un bus unidirectionnel ou bidirectionnel ?", "a": "Unidirectionnel (du processeur vers les mémoires et périphériques)."}, {"q": "Pourquoi le bus de données est-il bidirectionnel ?", "a": "Car il doit transporter les informations aussi bien lors des opérations de lecture que d'écriture."}, {"q": "Quelle est la fonction principale du bus de commande ?", "a": "Assurer la synchronisation des flux d'informations sur les bus de données et d'adresses."}, {"q": "Quelle est la particularité de l'architecture de Von Neumann ?", "a": "Les instructions du programme et les données partagent un même espace mémoire et les mêmes bus."}, {"q": "En quoi l'architecture Harvard diffère-t-elle de l'architecture de Von Neumann ?", "a": "Elle possède des bus et des espaces mémoire physiquement séparés pour les instructions et les données."}, {"q": "Citez deux types de composants où l'architecture Harvard est fréquemment utilisée.", "a": "Les processeurs numériques de signal (DSP) et les microcontrôleurs (ex: PIC de Microchip, AVR d'Atmel)."}, {"q": "Quelle est la taille maximale de l'espace adressable d'un bus d'adresses de 16 bits ?", "a": "$2^{16} = 65\\,536$ emplacements mémoire."}, {"q": "Si un bus d'adresses comporte 8 fils, combien d'emplacements mémoire peut-il référencer ?", "a": "$2^8 = 256$ emplacements."}, {"q": "Quelles sont les quatre fonctions essentielles du microprocesseur dans l'unité centrale ?", "a": "Interpréter et exécuter les instructions, lire et écrire la mémoire, et communiquer avec les E/S."}, {"q": "Quel est le rôle du registre d'adresses au sein du microprocesseur ?", "a": "Servir de registre tampon de 16 bits pour conditionner le bus externe des adresses."}, {"q": "Quelle est la fonction du registre de données interne ?", "a": "Servir de registre tampon de 8 bits assurant l'interfaçage avec le bus externe ou interne des données."}, {"q": "Qu'est-ce que le pointeur de pile (Stack Pointer) ?", "a": "Un registre compteur de 16 bits contenant l'adresse du sommet de la pile située en mémoire externe."}, {"q": "Dans une instruction contenue dans le registre d'instruction, que représente le premier octet ?", "a": "Le code opération (opcode) identifié par le décodeur d'instructions."}, {"q": "Qu'est-ce qu'un accumulateur dans un microprocesseur ?", "a": "Un registre de travail (8 ou 16 bits) servant à stocker les opérandes et les résultats des calculs."}, {"q": "De quoi dépend l'état des indicateurs (flags) du registre d'état ?", "a": "Du résultat de la dernière opération exécutée par l'UAL."}, {"q": "En mode d'échange programmé par scrutation, comment le processeur interagit-il avec le périphérique ?", "a": "Il interroge en boucle le registre d'état du périphérique jusqu'à ce que ce dernier soit prêt."}, {"q": "Quel est l'avantage du mode d'échange par interruption par rapport à la scrutation ?", "a": "Le processeur n'attend pas passivement ; il est averti directement par le périphérique lorsqu'un transfert est prêt."}, {"q": "Quel est le rôle d'un contrôleur DMA (Direct Memory Access) ?", "a": "Gérer le transfert direct de blocs de données entre la mémoire et un périphérique sans passer par le microprocesseur."}, {"q": "Quel est le principal avantage du transfert en mode DMA pour le microprocesseur ?", "a": "Le processeur est totalement libre d'exécuter d'autres traitements pendant toute la durée du transfert."}, {"q": "Quel est l'inconvénient majeur du mode DMA ?", "a": "Il restreint ou bloque l'accès du processeur au bus mémoire pendant l'opération de transfert."}, {"q": "Quelle est la fonction du registre de commande dans une interface d'E/S ?", "a": "Permettre au processeur d'écrire la configuration du travail à effectuer (sens et mode de transfert)."}, {"q": "À quoi servent les registres de données dans une interface de périphérique ?", "a": "À mémoriser temporairement les mots échangés entre le périphérique et la mémoire."}, {"q": "Que signale le registre d'état d'un coupleur d'E/S ?", "a": "Si l'unité d'échange est prête et si le transfert s'est déroulé sans erreur."}, {"q": "Qu'appelle-t-on la cartographie mémoire d'un microprocesseur ?", "a": "La répartition des zones de ROM, de RAM et de périphériques dans l'espace adressable."}, {"q": "Qu'est-ce que le mode d'adressage inhérent ?", "a": "Un mode où l'instruction ne nécessite aucune opérande en mémoire (ex: INCA)."}, {"q": "En mode d'adressage immédiat, où se situe la donnée à traiter ?", "a": "Directement dans l'octet qui suit le code opération de l'instruction (ex: LDAA #20)."}, {"q": "Où se trouve l'adresse de l'opérande en mode d'adressage étendu (16 bits) ?", "a": "Dans les deux octets qui suivent le code opération."}, {"q": "Quelle est la particularité du mode d'adressage direct (8 bits) ?", "a": "L'adresse tient sur un seul octet, limitant l'accès aux 256 premières adresses de la mémoire."}, {"q": "Comment s'effectue le calcul d'adresse en mode d'adressage indexé ?", "a": "En ajoutant au contenu du registre d'index un déplacement fourni dans l'octet suivant l'instruction."}, {"q": "À quelles instructions le mode d'adressage relatif est-il réservé ?", "a": "Aux instructions de saut conditionnel ou de branchement."}, {"q": "En assembleur, quel est l'effet de la directive `RMB` ?", "a": "Réserver un nombre spécifié d'octets consécutifs en mémoire RAM."}, {"q": "Que mesure le paramètre CPI (Cycle Par Instruction) d'un processeur ?", "a": "Le nombre moyen de cycles d'horloge requis pour l'exécution d'une instruction."}, {"q": "Qu'est-ce qu'un mnémonique en langage assembleur ?", "a": "Une abréviation textuelle lisible représentant une instruction machine."}, {"q": "Quelle est la tâche accomplie pendant la phase de recherche (Fetch) du cycle d'instruction ?", "a": "Lire le code de l'instruction en mémoire à l'adresse pointée par le Compteur de Programme (PC)."}, {"q": "Quel est le rôle du Compteur de Programme (PC) ?", "a": "Contenir l'adresse de la prochaine instruction à chercher et exécuter."}, {"q": "Quelle est l'adresse de fin d'un bloc de 40 cases ($28\\text{h}$) débutant à l'adresse $190\\text{h}$ ?", "a": "L'adresse de fin est $190\\text{h} + 28\\text{h} - 1\\text{h} = 1\\text{B7}\\text{h}$."}, {"q": "En adressage indirect, quel élément contient l'adresse effective de la case RAM à accéder ?", "a": "Un registre pointeur spécial (ex: FSR/INDF ou registre d'index)."}, {"q": "Que signale le bit de débordement `OR` dans le registre d'état d'un port série ?", "a": "La réception d'une nouvelle donnée avant que la précédente n'ait été lue."}, {"q": "Comment efface-t-on le contenu d'une mémoire EPROM ?", "a": "En l'exposant à des rayons ultraviolets à travers une fenêtre transparente en quartz."}, {"q": "Quelle est la différence fondamentale d'effacement entre une EEPROM et une Flash EPROM ?", "a": "L'EEPROM s'efface octet par octet alors que la mémoire Flash s'efface par blocs entiers."}, {"q": "Pourquoi préférer l'adressage direct (8 bits) à l'adressage étendu (16 bits) quand c'est possible ?", "a": "Pour réduire la taille du programme en mémoire et accélérer son exécution."}, {"q": "Quelle différence majeure existe-t-il entre la mémoire SRAM et la mémoire DRAM ?", "a": "La SRAM utilise des bascules (rapide, sans rafraîchissement) tandis que la DRAM utilise des condensateurs (nécessite un rafraîchissement périodique)."}, {"q": "Qu'est-ce qu'un « Cache Hit » ?", "a": "L'évènement où l'information demandée par le processeur est trouvée directement dans la mémoire cache."}, {"q": "Qu'est-ce qu'un « Cache Miss » ?", "a": "L'absence de la donnée recherchée dans le cache, imposant une lecture plus lente en mémoire principale."}, {"q": "Si un composant mémoire est spécifié $2\\text{ Kio} \\times 8\\text{ bits}$, quelle est sa capacité globale en bits ?", "a": "$2 \\times 1024 \\times 8 = 16\\,384$ bits."}, {"q": "Quelle est la différence entre une interruption masquable et non masquable ?", "a": "L'interruption masquable peut être ignorée temporairement via un bit de masque, contrairement à la non masquable."}, {"q": "Quelle structure de gestion de données régit le fonctionnement de la pile système ?", "a": "La structure LIFO (Dernier Entré, Premier Sorti / Last In, First Out)."}, {"q": "Que sauvegarde le microprocesseur sur la pile lors d'un appel de sous-programme ?", "a": "L'adresse de retour (le contenu du Compteur de Programme PC)."}, {"q": "En assembleur, à quoi sert la directive `EQU` ?", "a": "À assigner une valeur constante ou une adresse fixe à un nom de symbole."}, {"q": "Que se passe-t-il lorsque plusieurs interruptions de niveaux différents surviennent en même temps ?", "a": "Le processeur traite en priorité l'interruption ayant le niveau de priorité le plus élevé."}];
+(function(){
+  var order = FC_DATA.map(function(_,i){return i;});
+  var idx = 0;
+  function $(id){return document.getElementById(id);}
+  function fmt(s){
+    return s
+      .replace(/\$/g,'')
+      .replace(/\\text\{([^}]*)\}/g,'$1')
+      .replace(/\\times/g,'×')
+      .replace(/\\cdot/g,'·')
+      .replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>')
+      .replace(/\^([A-Za-z0-9])/g,'<sup>$1</sup>')
+      .replace(/\\,/g,' ');
+  }
+  function render(){
+    var card = FC_DATA[order[idx]];
+    $('fc-counter').textContent = 'Carte ' + (idx+1) + ' / ' + order.length;
+    $('fc-question').innerHTML = fmt(card.q);
+    $('fc-answer').innerHTML = fmt(card.a);
+    $('fc-question').style.display = 'block';
+    $('fc-answer').style.display = 'none';
+    $('fc-hint').textContent = 'Astuce : cliquez sur la carte pour la retourner.';
+  }
+  function flip(){
+    var q = $('fc-question'), a = $('fc-answer');
+    var showingAnswer = a.style.display !== 'none';
+    q.style.display = showingAnswer ? 'block' : 'none';
+    a.style.display = showingAnswer ? 'none' : 'block';
+    $('fc-hint').textContent = showingAnswer ? "Astuce : cliquez sur la carte pour la retourner." : "Cliquez pour revenir à la question.";
+  }
+  function next(){ idx = (idx+1) % order.length; render(); }
+  function prev(){ idx = (idx-1+order.length) % order.length; render(); }
+  function shuffle(){
+    for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}
+    idx=0; render();
+  }
+  $('fc-card').addEventListener('click', flip);
+  $('fc-card').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();} });
+  $('fc-flip').addEventListener('click', flip);
+  $('fc-next').addEventListener('click', next);
+  $('fc-prev').addEventListener('click', prev);
+  $('fc-shuffle').addEventListener('click', shuffle);
+  render();
+})();
+</script>
+</body>
+</html>
